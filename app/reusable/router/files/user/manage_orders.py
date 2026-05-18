@@ -1,26 +1,28 @@
-from fastapi import APIRouter, Depends
-from app.reusable.models.models import Order, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from app.reusable.models.models import Order
 from app.reusable.schemas.customer_schemas import OrderOut, OrderUpdate
 from sqlalchemy.orm import Session
 from app.reusable.database import get_db
 from app.reusable.utils.dependencies import require_admin
 
-router= APIRouter()
 
-router  = APIRouter(prefix='/admin', tags=['Users'])
+
+router  = APIRouter(prefix='/admin/orders', tags=['Users'])
 
 @router.get("/all", response_model=list[OrderOut])
 def get_all_orders(
+    request: Request,
     db: Session = Depends(get_db),
     admin = Depends(require_admin)
 ):
+   
     return db.query(Order).all()
 
 
 
 
 
-@router.put("/{order_id}/status", response_model=OrderOut)
+@router.patch("/{order_id}", response_model=OrderOut)
 def update_order_status(
     order_id: int,
     data:     OrderUpdate,

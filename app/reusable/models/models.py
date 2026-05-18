@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Boolean, Text, Float
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
-from reusable.database import Base
+from app.reusable.database import Base
 
 
 
@@ -118,7 +118,7 @@ class Order(Base):
     total = Column(Float, nullable= False)
     gst_total = Column(Float, nullable=False)
     grand_total = Column(Float, nullable=False)
-    status= Column(default="pending")
+    status = Column(String(20), default="pending", nullable=False)
     created_at= Column(DateTime, default= datetime.now(timezone.utc))
     
     customer= relationship("Customer", back_populates="orders")

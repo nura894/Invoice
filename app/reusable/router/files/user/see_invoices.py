@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from app.reusable.database import get_db
 from app.reusable.models.models import Invoice, User
 from app.reusable.utils.dependencies import  require_admin_or_staff
-from app.reusable.schemas.schemas import InvoiceOut
+from app.reusable.schemas.customer_schemas import InvoiceOut
 
 
 

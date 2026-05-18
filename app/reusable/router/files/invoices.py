@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.reusable.database import get_db
 from app.reusable.models.models import  Order, Customer
-from app.reusable.utils.dependencies import get_current_customer
-from app.reusable.schemas.schemas import InvoiceOut
+from app.reusable.utils.dependencies import get_current_user
+from app.reusable.schemas.customer_schemas import InvoiceOut
 
 router = APIRouter(prefix="/invoices", tags=["Invoices"])
 
@@ -13,7 +13,7 @@ router = APIRouter(prefix="/invoices", tags=["Invoices"])
 def get_invoice(
     order_id: int,
     db:       Session  = Depends(get_db),
-    current_customer: Customer = Depends(get_current_customer)
+    current_customer: Customer = Depends(get_current_user)
 ):
    
     order = db.query(Order).filter(

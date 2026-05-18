@@ -65,7 +65,7 @@ def create_customer(
 @router.post("/login")
 def customer_login(
     response: Response,
-    form_data: OAuth2PasswordRequestForm,
+    form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db)
 ):
     try:
@@ -92,7 +92,8 @@ def customer_login(
         
         payload = {
             "sub" : str(user.id),
-            "exp" : expire
+            "exp" : expire,
+            "type": "access",
         }
         
         access_token = jwt.encode(

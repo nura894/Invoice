@@ -5,9 +5,10 @@ from datetime import datetime, timedelta, timezone
 from jose import jwt, ExpiredSignatureError, JWTError
 from app.reusable.utils.config import SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES,REFRESH_TOKEN_EXPIRE_DAYS
 from sqlalchemy.orm import Session
-from app.reusable.models import User, AdminRefreshToken
+from app.reusable.models.models import User, AdminRefreshToken
 from app.reusable.utils.security import  hash_password, verify_password
 from fastapi.security import OAuth2PasswordRequestForm
+from app.reusable.utils.dependencies import require_admin
 
 router  = APIRouter(prefix='/admin', tags=['Users'])
 
@@ -43,7 +44,8 @@ def admin_login(
         payload = {
             "sub": str(user.id),
             "exp": expire,
-            "role": user.role
+            "role": user.role,
+            "type": "access",
         }
 
         access_token = jwt.encode(
@@ -97,7 +99,7 @@ def admin_login(
 
         return {
             "access_token": access_token,
-            "token_type": "access"
+            "token_type": "bearer"
         }
         
         
@@ -118,7 +120,9 @@ def admin_login(
 
 @router.post('/register', response_model= UserResponse)
 def create_user(user: UserCreate, 
-                db:Session= Depends(get_db)):
+                db:Session= Depends(get_db),
+                admin = Depends(require_admin)
+                ):
     
     try:
         existing_user = db.query(User).filter(
@@ -196,16 +200,16 @@ def refresh_token(request : Request, response: Response, db:Session = Depends(ge
         if expires_at < datetime.now(timezone.utc):
             raise HTTPException(status_code=401, detail="Token expired")
 
-        user = valid_token.user
-        
-        if user.role != valid_token.role:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
-                                detail="Invalid token")
+        jwt_role = payload.get("role")
+        if jwt_role != valid_token.role:
+            raise HTTPException(
+                status_code =401, detail="Invalid token"
+            )
 
         new_payload = {
-            "sub": user_id,
-            "role": user.role,
-            "token_type" : "access",
+            "sub": str(user_id),
+            "role": jwt_role,
+            "type" : "access",
             "exp": datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
         }
         
@@ -274,11 +278,11 @@ def logout(
         if not valid_token:
             raise HTTPException(status_code=401, detail="Token not found")
 
-        user = valid_token.user
-        
-        if user.role != valid_token.role:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
-                                detail="Invalid token")
+        jwt_role = payload.get("role")
+        if jwt_role != valid_token.role:
+            raise HTTPException(
+                status_code =401, detail="Invalid token"
+            )
         
         db.delete(valid_token)
         db.commit()
